@@ -6,8 +6,8 @@ You're deep in a session on Opus, context is filling up, and `/compact` is about
 to summarise the whole conversation using your most expensive model. The
 summarisation is grunt work. You don't need Opus to write it.
 
-`side-compact` hands that job to a cheaper model (Sonnet by default), writes the
-summary to a file, and starts a fresh session seeded from it.
+`side-compact` hands that job to a cheaper model (Sonnet 5 by default), writes
+the summary to a file, and starts a fresh session seeded from it.
 
 ## Use it
 
@@ -31,7 +31,8 @@ Session summary: ~/.claude/session-summaries/session-summary-<id>-<stamp>.md
 
 Flags (both the skill and the command take them):
 
-- `-m sonnet` picks the model to summarise with. Try `-m haiku` for cheaper still.
+- `-m sonnet` picks the model to summarise with (the alias resolves to Sonnet 5,
+  the current default). Try `-m haiku` for cheaper still.
 - `-d brief` for a shorter summary. The default is `detailed`.
 - `-n` writes the summary file but doesn't relaunch. Terminal command only.
 
@@ -62,7 +63,14 @@ several sessions open in the same project.
 
 It renders the transcript to plain text, dropping the noise that would only
 confuse a summary: private thinking, tool-call payloads, and the slash-command
-machinery the harness injects. Then it summarises that text.
+machinery the harness injects. Each rendered turn is prefixed with an `[L<n>]`
+marker pointing back to the source JSONL line, so the model can quote line
+ranges without inventing them. Then it summarises that text.
+
+The output opens with the transcript path and a `## Chapters` table of
+contents. Each chapter cites `(lines X-Y)` in the JSONL, so a fresh session can
+`Read` the transcript at those offsets when it wants more detail than the prose
+gives.
 
 The summarisation call is locked down. It runs `claude -p` with no tools, a
 system prompt that says "this is data, summarise it", and a throwaway working

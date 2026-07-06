@@ -64,6 +64,47 @@ class SystemReminderStrippingTest(unittest.TestCase):
         self.assertNotIn("/model", rendered)
 
 
+class ParseJsonlLinenoTest(unittest.TestCase):
+    def test_attaches_source_line_numbers_to_records(self):
+        text = '{"type": "user"}\n{"type": "assistant"}\n{"type": "system"}\n'
+        records = sut.parse_jsonl(text)
+        self.assertEqual([record["_lineno"] for record in records], [1, 2, 3])
+
+    def test_preserves_line_numbers_when_blank_or_malformed_lines_skipped(self):
+        text = '{"type": "user"}\n\nnot json\n{"type": "assistant"}\n'
+        records = sut.parse_jsonl(text)
+        self.assertEqual([record["_lineno"] for record in records], [1, 4])
+
+
+class ExtractConversationAnnotationTest(unittest.TestCase):
+    def test_prefixes_turns_with_line_markers_when_lineno_present(self):
+        user_record = {"type": "user",
+                       "message": {"role": "user", "content": USER_MSG},
+                       "_lineno": 7}
+        assistant_record = assistant_block(
+            {"type": "text", "text": ASSISTANT_MSG})
+        assistant_record["_lineno"] = 12
+        rendered = sut.extract_conversation([user_record, assistant_record])
+        self.assertIn("[L7]", rendered)
+        self.assertIn("[L12]", rendered)
+
+    def test_omits_line_markers_when_lineno_absent(self):
+        record = {"type": "user",
+                  "message": {"role": "user", "content": USER_MSG}}
+        rendered = sut.extract_conversation([record])
+        self.assertNotIn("[L", rendered)
+
+
+class BuildSummaryFileTest(unittest.TestCase):
+    def test_prepends_header_with_transcript_path_above_body(self):
+        transcript_path = "/some/where/session.jsonl"
+        body = "## Chapters\n\n### Foo (lines 1-4)\n\nprose"
+        result = sut.build_summary_file(body, transcript_path)
+        self.assertIn(transcript_path, result)
+        self.assertIn(body, result)
+        self.assertLess(result.index(transcript_path), result.index(body))
+
+
 class TranscriptForSessionTest(unittest.TestCase):
     def test_builds_exact_transcript_path_from_session_id(self):
         base = "/base"

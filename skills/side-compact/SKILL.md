@@ -1,6 +1,6 @@
 ---
 name: side-compact
-description: Summarise the CURRENT Claude Code session with a cheaper model (e.g. Sonnet) and write it to a file, so you can start a fresh session seeded from it. A cheap, model-configurable alternative to /compact. Use when the user wants to compact, summarise, or hand off this conversation cheaply, or asks to "compact with a cheaper model".
+description: Summarise the CURRENT Claude Code session with a cheaper model (Sonnet 5 by default) and write it to a file, so you can start a fresh session seeded from it. A cheap, model-configurable alternative to /compact. Use when the user wants to compact, summarise, or hand off this conversation cheaply, or asks to "compact with a cheaper model".
 allowed-tools: Bash
 ---
 
@@ -16,9 +16,16 @@ The running session's transcript is identified by the `CLAUDE_CODE_SESSION_ID`
 environment variable, which `summarise_session.py` reads automatically. Do NOT
 guess the transcript or pick the "latest" file: the script resolves the exact
 JSONL for this thread from that variable. It then renders the transcript to
-plain text and summarises it with `claude -p`, fully isolated (`--tools ""`, a
-summariser-only system prompt, a throwaway working directory) so the
-summarisation call cannot load a project's CLAUDE.md or act on the transcript.
+plain text, prefixes each turn with a `[L<n>]` marker pointing back to the
+source JSONL line, and summarises it with `claude -p`, fully isolated
+(`--tools ""`, a summariser-only system prompt, a throwaway working directory)
+so the summarisation call cannot load a project's CLAUDE.md or act on the
+transcript.
+
+The written summary opens with a header naming the source JSONL and a
+`## Chapters` table of contents. Each chapter cites a `(lines X-Y)` range in
+that JSONL, so a fresh session that wants more detail than the prose gives can
+`Read` the transcript at those offsets directly.
 
 ## Steps
 
@@ -30,8 +37,8 @@ summarisation call cannot load a project's CLAUDE.md or act on the transcript.
      --out-dir ~/.claude/session-summaries
    ```
 
-   - Default model is `sonnet`. If the user named a cheaper/different model, pass
-     `--model <model>` (e.g. `--model haiku`).
+   - Default model is `sonnet` (the alias resolves to Sonnet 5). If the user
+     named a cheaper/different model, pass `--model <model>` (e.g. `--model haiku`).
    - For a shorter summary, pass `--detail brief`.
    - Run it verbatim with no other flags: `--cwd` and the session id default
      correctly inside a live session.
