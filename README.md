@@ -33,7 +33,13 @@ Flags (both the skill and the command take them):
 
 - `-m sonnet` picks the model to summarise with (the alias resolves to Sonnet 5,
   the current default). Try `-m haiku` for cheaper still.
-- `-d brief` for a shorter summary. The default is `detailed`.
+- `-d brief` for a shorter summary. The default is `detailed`, which is what you
+  want when work is mid-flight and the next session has to resume it. Reach for
+  `brief` when you stopped at a clean point, or when you mainly want the context
+  back: the chapters give the next session line ranges to read for the rest.
+- `-e low|medium|high|xhigh|max` sets the summariser's reasoning effort. The
+  default is `low`, because reading a transcript back doesn't need deep
+  reasoning and thinking tokens are billed as output.
 - `-n` writes the summary file but doesn't relaunch. Terminal command only.
 
 ## Install

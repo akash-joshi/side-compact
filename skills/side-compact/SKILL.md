@@ -39,7 +39,18 @@ that JSONL, so a fresh session that wants more detail than the prose gives can
 
    - Default model is `sonnet` (the alias resolves to Sonnet 5). If the user
      named a cheaper/different model, pass `--model <model>` (e.g. `--model haiku`).
-   - For a shorter summary, pass `--detail brief`.
+   - Reasoning effort defaults to `low`, which keeps thinking tokens (and cost)
+     down; summarising a transcript is a reading task, not a reasoning one. If
+     the user wants a more considered summary, pass
+     `--effort medium|high|xhigh|max`.
+   - Choose the detail level from what the next session has to pick up. Keep
+     the default `detailed` when work is mid-flight: a plan part-executed,
+     decisions reached through discussion that the code doesn't show, open
+     questions. Pass `--detail brief` when the session ended at a clean
+     boundary (work committed, question answered) or when the point is mainly
+     to reclaim context; the chapters TOC lets the next session `Read` the
+     transcript for anything the prose omits. If the user asked for a specific
+     depth, use that.
    - Run it verbatim with no other flags: `--cwd` and the session id default
      correctly inside a live session.
 

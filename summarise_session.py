@@ -18,6 +18,8 @@ import tempfile
 from datetime import datetime
 
 DEFAULT_MODEL = "sonnet"
+DEFAULT_EFFORT = "low"
+EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 DEFAULT_PROJECTS_BASE = os.path.expanduser("~/.claude/projects")
 TOOL_RESULT_PREVIEW_CHARS = 300
 NOISE_TAGS = (
@@ -162,7 +164,7 @@ def build_summary_file(summary_text, transcript_path):
     return header + summary_text.rstrip() + "\n"
 
 
-def summarise(conversation_text, model, detail):
+def summarise(conversation_text, model, detail, effort=DEFAULT_EFFORT):
     instruction = SUMMARY_INSTRUCTIONS[detail]
     prompt = instruction + "\n\n--- TRANSCRIPT ---\n" + conversation_text
     # Run in a throwaway empty directory with no tools and a summariser-only
@@ -171,6 +173,7 @@ def summarise(conversation_text, model, detail):
     with tempfile.TemporaryDirectory() as sandbox:
         completed = subprocess.run(
             ["claude", "-p", "--model", model,
+             "--effort", effort,
              "--tools", "",
              "--system-prompt", SUMMARISER_SYSTEM_PROMPT],
             input=prompt,
@@ -189,6 +192,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=DEFAULT_MODEL,
                         help="model to summarise with (default: %(default)s)")
+    parser.add_argument("--effort", choices=EFFORT_LEVELS, default=DEFAULT_EFFORT,
+                        help="reasoning effort for the summariser "
+                             "(default: %(default)s)")
     parser.add_argument("--detail", choices=sorted(SUMMARY_INSTRUCTIONS),
                         default="detailed", help="summary depth (default: %(default)s)")
     parser.add_argument("--cwd", default=os.getcwd(),
@@ -222,7 +228,7 @@ def main(argv=None):
     if not conversation_text:
         sys.exit("Transcript %s held no conversation to summarise" % transcript)
 
-    summary = summarise(conversation_text, args.model, args.detail)
+    summary = summarise(conversation_text, args.model, args.detail, args.effort)
     output = build_summary_file(summary, os.path.abspath(transcript))
 
     session_id = os.path.splitext(os.path.basename(transcript))[0]

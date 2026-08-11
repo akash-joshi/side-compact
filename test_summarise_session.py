@@ -1,5 +1,6 @@
 import os
 import unittest
+from unittest import mock
 
 import summarise_session as sut
 
@@ -103,6 +104,25 @@ class BuildSummaryFileTest(unittest.TestCase):
         self.assertIn(transcript_path, result)
         self.assertIn(body, result)
         self.assertLess(result.index(transcript_path), result.index(body))
+
+
+class SummariseEffortTest(unittest.TestCase):
+    def _argv_for(self, **kwargs):
+        completed = mock.Mock(returncode=0, stdout="summary", stderr="")
+        with mock.patch.object(sut.subprocess, "run", return_value=completed) as run:
+            sut.summarise("transcript", "sonnet", "brief", **kwargs)
+        return run.call_args.args[0]
+
+    def test_summarises_at_the_requested_reasoning_effort(self):
+        effort = "high"
+        argv = self._argv_for(effort=effort)
+        self.assertIn("--effort", argv)
+        self.assertEqual(argv[argv.index("--effort") + 1], effort)
+
+    def test_defaults_to_the_cheapest_reasoning_effort(self):
+        argv = self._argv_for()
+        self.assertEqual(argv[argv.index("--effort") + 1], sut.DEFAULT_EFFORT)
+        self.assertEqual(sut.DEFAULT_EFFORT, "low")
 
 
 class TranscriptForSessionTest(unittest.TestCase):
