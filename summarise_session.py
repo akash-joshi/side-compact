@@ -232,6 +232,7 @@ def main(argv=None):
     output = build_summary_file(summary, os.path.abspath(transcript))
 
     session_id = os.path.splitext(os.path.basename(transcript))[0]
+    os.makedirs(args.out_dir, exist_ok=True)
     out_path = os.path.join(
         args.out_dir, "session-summary-%s-%s.md" % (session_id, args.stamp))
     with open(out_path, "w") as handle:

@@ -1,4 +1,6 @@
+import json
 import os
+import tempfile
 import unittest
 from unittest import mock
 
@@ -148,6 +150,29 @@ class ProjectDirFromCwdTest(unittest.TestCase):
         base = "/base"
         result = sut.project_dir_from_cwd("/a/b.c", base)
         self.assertEqual(result, os.path.join(base, "-a-b-c"))
+
+
+class OutputDirTest(unittest.TestCase):
+    def test_creates_missing_output_directory(self):
+        stamp = "20260101-000000"
+        with tempfile.TemporaryDirectory() as tmp:
+            transcript = os.path.join(tmp, "sess.jsonl")
+            with open(transcript, "w") as handle:
+                handle.write(json.dumps(
+                    {"type": "user",
+                     "message": {"role": "user", "content": USER_MSG}}) + "\n")
+                handle.write(json.dumps(
+                    assistant_block({"type": "text", "text": ASSISTANT_MSG})) + "\n")
+            missing_dir = os.path.join(tmp, "nested", "summaries")
+            self.assertFalse(os.path.exists(missing_dir))
+
+            with mock.patch.object(sut, "summarise", return_value="a summary"):
+                sut.main(["--transcript", transcript,
+                          "--out-dir", missing_dir, "--stamp", stamp])
+
+            written = os.listdir(missing_dir)
+            self.assertEqual(
+                written, ["session-summary-sess-%s.md" % stamp])
 
 
 if __name__ == "__main__":
