@@ -132,19 +132,19 @@ class TranscriptForSessionTest(unittest.TestCase):
         base = "/base"
         session_id = "13a0e2a8-4c78-4ebb-a512-21f7c731a180"
         result = sut.transcript_for_session(
-            session_id, "/Users/akashjoshi/code/game-tool", base)
+            session_id, "/Users/example/code/sample-project", base)
         self.assertEqual(
             result,
-            os.path.join(base, "-Users-akashjoshi-code-game-tool",
+            os.path.join(base, "-Users-example-code-sample-project",
                          session_id + ".jsonl"))
 
 
 class ProjectDirFromCwdTest(unittest.TestCase):
     def test_maps_cwd_to_dashed_project_directory(self):
         base = "/home/me/.claude/projects"
-        result = sut.project_dir_from_cwd("/Users/akashjoshi/code/game-tool", base)
+        result = sut.project_dir_from_cwd("/Users/example/code/sample-project", base)
         self.assertEqual(
-            result, os.path.join(base, "-Users-akashjoshi-code-game-tool"))
+            result, os.path.join(base, "-Users-example-code-sample-project"))
 
     def test_replaces_dots_in_path_segments(self):
         base = "/base"
