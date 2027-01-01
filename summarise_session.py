@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Summarise a Claude Code session transcript with a configurable (cheaper) model.
 
-Reads the most recent transcript for the current project, renders it to plain
-text, asks a model to summarise it, and writes the summary to a file whose path
-is printed to stdout. The intended use is to start a fresh session seeded from
-that summary, giving a cheaper, model-configurable alternative to /compact.
+Reads the specified session transcript, renders it to plain text, asks a model
+to summarise it, and writes the summary to a file whose path is printed to
+stdout. The intended use is to start a fresh session seeded from that summary,
+giving a cheaper, model-configurable alternative to /compact.
 """
 
 import argparse
-import glob
 import json
 import os
 import re
@@ -80,14 +79,6 @@ def transcript_for_session(session_id, cwd, projects_base):
     """Return the exact transcript path for a known session id."""
     return os.path.join(
         project_dir_from_cwd(cwd, projects_base), session_id + ".jsonl")
-
-
-def find_latest_transcript(project_dir):
-    """Return the most recently modified .jsonl transcript in project_dir."""
-    transcripts = glob.glob(os.path.join(project_dir, "*.jsonl"))
-    if not transcripts:
-        return None
-    return max(transcripts, key=os.path.getmtime)
 
 
 def parse_jsonl(text):
@@ -217,9 +208,8 @@ def main(argv=None):
         transcript = transcript_for_session(
             args.session_id, args.cwd, args.projects_base)
     if not transcript:
-        project_dir = project_dir_from_cwd(args.cwd, args.projects_base)
-        transcript = find_latest_transcript(project_dir)
-    if not transcript or not os.path.exists(transcript):
+        sys.exit("Specify --transcript or --session-id, or set CLAUDE_CODE_SESSION_ID")
+    if not os.path.exists(transcript):
         sys.exit("No transcript found for %s" % args.cwd)
 
     with open(transcript) as handle:

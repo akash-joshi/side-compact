@@ -152,6 +152,65 @@ class ProjectDirFromCwdTest(unittest.TestCase):
         self.assertEqual(result, os.path.join(base, "-a-b-c"))
 
 
+class TranscriptSelectionTest(unittest.TestCase):
+    def test_missing_identity_does_not_summarise_latest_transcript(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cwd = "/example/project"
+            project_dir = sut.project_dir_from_cwd(cwd, tmp)
+            os.makedirs(project_dir)
+            with open(os.path.join(project_dir, "other-session.jsonl"), "w") as handle:
+                handle.write(json.dumps(
+                    {"type": "user", "message": {"content": "unrelated session"}}))
+            with mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": ""}):
+                with mock.patch.object(sut, "summarise") as summarise:
+                    with self.assertRaisesRegex(SystemExit, "--transcript.*--session-id"):
+                        sut.main(["--cwd", cwd, "--projects-base", tmp,
+                                  "--out-dir", tmp])
+                    summarise.assert_not_called()
+
+    def test_session_id_selects_exact_transcript(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cwd = "/example/project"
+            transcript = sut.transcript_for_session("target", cwd, tmp)
+            os.makedirs(os.path.dirname(transcript))
+            with open(transcript, "w") as handle:
+                handle.write(json.dumps(
+                    {"type": "user", "message": {"content": "target session"}}))
+            with mock.patch.object(sut, "summarise", return_value="summary") as summarise:
+                sut.main(["--cwd", cwd, "--projects-base", tmp,
+                          "--session-id", "target", "--out-dir", tmp])
+            self.assertIn("target session", summarise.call_args.args[0])
+            with mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "target"}):
+                with mock.patch.object(sut, "summarise", return_value="summary") as summarise:
+                    sut.main(["--cwd", cwd, "--projects-base", tmp, "--out-dir", tmp])
+                self.assertIn("target session", summarise.call_args.args[0])
+
+    def test_explicit_transcript_overrides_session_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            transcript = os.path.join(tmp, "chosen.jsonl")
+            with open(transcript, "w") as handle:
+                handle.write(json.dumps(
+                    {"type": "user", "message": {"content": "chosen session"}}))
+            with mock.patch.object(sut, "summarise", return_value="summary") as summarise:
+                sut.main(["--transcript", transcript, "--session-id", "missing",
+                          "--out-dir", tmp])
+            self.assertIn("chosen session", summarise.call_args.args[0])
+
+    def test_missing_session_transcript_does_not_fall_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cwd = "/example/project"
+            project_dir = sut.project_dir_from_cwd(cwd, tmp)
+            os.makedirs(project_dir)
+            with open(os.path.join(project_dir, "other-session.jsonl"), "w") as handle:
+                handle.write(json.dumps(
+                    {"type": "user", "message": {"content": "unrelated session"}}))
+            with mock.patch.object(sut, "summarise") as summarise:
+                with self.assertRaisesRegex(SystemExit, "No transcript found"):
+                    sut.main(["--cwd", cwd, "--projects-base", tmp,
+                              "--session-id", "missing"])
+                summarise.assert_not_called()
+
+
 class OutputDirTest(unittest.TestCase):
     def test_creates_missing_output_directory(self):
         stamp = "20260101-000000"
